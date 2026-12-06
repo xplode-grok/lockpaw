@@ -1,0 +1,42 @@
+name: Windows
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Test
+        run: dotnet test windows/Lockpaw.sln -c Release --verbosity normal
+
+      - name: Publish
+        run: >
+          dotnet publish windows/src/Lockpaw.App/Lockpaw.App.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o windows/artifacts
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path windows/artifacts/lockpaw.exe -DestinationPath windows/artifacts/Lockpaw-Windows.zip -Force
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lockpaw-Windows
+          path: windows/artifacts/Lockpaw-Windows.zip
+          if-no-files-found: error

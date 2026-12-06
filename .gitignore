@@ -19,6 +19,11 @@ build/
 .AppleDouble
 .LSOverride
 
+# Windows / .NET
+windows/**/bin/
+windows/**/obj/
+windows/artifacts/
+
 # Local-only (never commit)
 MARKETING.md
 lockpaw-web/

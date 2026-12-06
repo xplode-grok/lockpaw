@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Lockpaw</RootNamespace>
+    <AssemblyName>Lockpaw.Core</AssemblyName>
+    <Description>Pure Lockpaw behavior shared by the Windows app and its tests: agent pings, hook installs, relay, and cover policy.</Description>
+  </PropertyGroup>
+</Project>

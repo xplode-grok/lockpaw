@@ -20,6 +20,10 @@
 </p>
 
 <p align="center">
+  <a href="#windows">Windows build</a> for a desktop that drives a TV. The Mac app above is unchanged.
+</p>
+
+<p align="center">
   <img src="assets/demo.gif" alt="Lockpaw demo: lock the screen while your agent works, get a glow when it needs you" width="600">
 </p>
 
@@ -156,6 +160,74 @@ xcodebuild -scheme Lockpaw -configuration Release build
 On first launch, grant **Accessibility** when prompted. The Lockpaw icon appears in your menu bar.
 
 Lockpaw is free and stays free. If it earns its place, you can [support Lockpaw](https://getlockpaw.com/support/): $9 is a fine thank-you, $19 if it saves your afternoons.
+
+<br>
+
+## Windows
+
+A native build for Windows 11 lives in [`windows/`](windows/). It is a tray app: one hotkey covers every monitor, including a TV plugged into a desktop, and the same hotkey uncovers them. The lock screen type is large so it stays readable from across the room. Every display shows the full cover, so the glow is on the TV even when that screen is not the primary one. A monitor plugged in while the cover is up gets a cover too.
+
+While the cover is up, Lockpaw asks Windows to stay awake (`SetThreadExecutionState` with the system-required flag) and does not hold the display on, so the panels can still turn off. Sleep handling goes back to normal when you uncover. This is a visual privacy cover, like the Mac app, not a security lock.
+
+### Install
+
+The Windows exe is not a signed installer. Download the `Lockpaw-Windows` artifact from a successful run of the [Windows workflow](.github/workflows/windows.yml) (the zip contains `lockpaw.exe`), or build it yourself. The exe is self-contained. You do not need a separate .NET install.
+
+1. Unzip `lockpaw.exe` somewhere you will leave it, for example `%LOCALAPPDATA%\Lockpaw\`.
+2. Double-click it. A paw icon appears in the tray.
+3. Optional: right-click the icon, open Settings, and turn on **Start with Windows**.
+
+| Action | How |
+|--------|-----|
+| Cover | `Ctrl+Shift+L`, or the shortcut you record in Settings |
+| Uncover | The same shortcut |
+| Windows Hello | **Unlock with Windows Hello** on the cover (fingerprint, face, or PIN) |
+| Password | **Use password**, then the password of the Windows account that is signed in |
+| Settings | Right-click the tray icon |
+
+If **Require Windows Hello or password to uncover** is on, the hotkey asks for Windows Hello instead of uncovering.
+
+### Agent alerts
+
+The hook protocol matches the Mac app. `lockpaw.exe ping` and `lockpaw.exe notify` are the same command. From the folder that contains the exe, or after `lockpaw.exe install-cli`:
+
+| Agent | Setup | What it hooks |
+|-------|-------|---------------|
+| Claude Code | `lockpaw.exe install-hook claude` | `Notification`, `Stop`, and `StopFailure` in `%USERPROFILE%\.claude\settings.json` (honors `CLAUDE_CONFIG_DIR`) |
+| Codex CLI | `lockpaw.exe install-hook codex` | top-level `notify` in `%USERPROFILE%\.codex\config.toml`, plus `PermissionRequest` in `hooks.json` (honors `CODEX_HOME`). Trust the new hook once with `/hooks` |
+| Gemini CLI | `lockpaw.exe install-hook gemini` | `Notification` and `AfterAgent` in `%USERPROFILE%\.gemini\settings.json` |
+| Cursor | `lockpaw.exe install-hook cursor` | `stop` in `%USERPROFILE%\.cursor\hooks.json` |
+| Copilot CLI | `lockpaw.exe install-hook copilot` | `agentStop` and `notification` in `%USERPROFILE%\.copilot\hooks\lockpaw.json` (honors `COPILOT_HOME`) |
+| Aider | `lockpaw.exe install-hook aider` | `notifications` and `notifications-command` in `%USERPROFILE%\.aider.conf.yml` |
+
+Hooks call this exe by its full path. Run `install-hook` again if you move the file. Any config that is edited gets a `.bak` copy beside it first. A foreign hook is left in place. A foreign Codex `notify` keeps running, after Lockpaw. `install-hook claude --presence` also sets `CLAUDE_CLIENT_PRESENCE_FILE` to `%LOCALAPPDATA%\Lockpaw\present`, which exists only while Lockpaw is uncovered and Windows is signed in.
+
+Settings, Agents can send the same pings to ntfy, Pushover, or a webhook. What leaves the PC is the agent name, a kind word (`done`, `waiting`, `error`, `attention`), the summary, and a timestamp. The project name is included only if you opt in. A path, session id, or message text is not.
+
+### Build from source
+
+Requires the .NET 8 SDK on Windows:
+
+```bash
+dotnet test windows/Lockpaw.sln -c Release
+dotnet publish windows/src/Lockpaw.App/Lockpaw.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o artifacts
+```
+
+The exe is `artifacts\lockpaw.exe`. GitHub Actions does this on `windows-latest` for every push and pull request, and uploads `Lockpaw-Windows.zip`.
+
+### Limitations
+
+- **Ctrl+Alt+Del** is the secure attention sequence. No app can swallow it. It opens Windows security, including Task Manager, which can end Lockpaw.
+- **Win+L** may still lock the Windows session. The cover stays up underneath and is there after you sign back in.
+- There is no keyboard filter driver. Low-level hooks are as far as this build goes. A program running with higher privilege, or input injected below the hook, can get past them.
+- Signing out, shutting down, or ending the Lockpaw process uncovers the screens. If the hook did not install, Alt+F4 on the cover uncovers it.
+- Windows Hello needs a fingerprint, face, or PIN already set up. The password field checks the signed-in Windows account password. It is not the Microsoft account PIN, and it is not a separate Lockpaw passphrase.
+- The display is allowed to turn off. Lockpaw only holds off system sleep, and only while covered.
+- Not a security product. For a real lock, press Win+L.
+
+### Compared with the Mac app
+
+The hook events, glow colours, and "who is waiting" rows follow the Mac app. This build does not include the lid-closed helper, menu-bar-only SwiftUI settings, desktop wallpaper and Aerials, supporter mascots, Sparkle updates, or App Intents. A desktop PC does not need the lid helper. Hotkey unlock is the default, and Settings can require Windows Hello or the account password first.
 
 <br>
 
